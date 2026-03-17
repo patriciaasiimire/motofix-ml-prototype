@@ -1,29 +1,23 @@
 import streamlit as st
-import pickle
+import joblib
 import numpy as np
 import pandas as pd
 
-# ─── Page config ───────────────────────────────────
+@st.cache_resource
+def load_assets():
+    model = joblib.load('best_model.joblib')
+    scaler = joblib.load('scaler.joblib')
+    features = joblib.load('feature_names.joblib')
+    return model, scaler, features
+
+model, scaler, feature_names = load_assets()
+
 st.set_page_config(
     page_title="MOTOFIX — Smart Mechanic Matching",
     page_icon="🔧",
     layout="centered"
 )
 
-# ─── Load model and assets ─────────────────────────
-@st.cache_resource
-def load_assets():
-    with open('best_model.pkl', 'rb') as f:
-        model = pickle.load(f)
-    with open('scaler.pkl', 'rb') as f:
-        scaler = pickle.load(f)
-    with open('feature_names.pkl', 'rb') as f:
-        features = pickle.load(f)
-    return model, scaler, features
-
-model, scaler, feature_names = load_assets()
-
-# ─── Header ────────────────────────────────────────
 st.title("🔧 MOTOFIX")
 st.subheader("Smart Mechanic Matching System")
 st.markdown(
@@ -33,25 +27,16 @@ st.markdown(
 )
 st.divider()
 
-st.markdown(
-    "### Enter Service Request Details"
-)
-st.markdown(
-    "Fill in the job details below to predict "
-    "whether this mechanic is a **good match** "
-    "for this service request."
-)
+st.markdown("### Enter Service Request Details")
 
-# ─── Input form ────────────────────────────────────
 col1, col2 = st.columns(2)
 
 with col1:
     vehicle_type = st.selectbox(
         "Vehicle Type",
-        ["Car", "Truck", "Van", 
+        ["Car", "Truck", "Van",
          "Bus", "Motorcycle", "SUV"]
     )
-    
     service_type = st.selectbox(
         "Service Type",
         ["Oil Change", "Tire Replacement",
@@ -59,23 +44,19 @@ with col1:
          "Brake Service", "Transmission Repair",
          "Towing"]
     )
-    
     urgency_level = st.selectbox(
         "Urgency Level",
         ["Emergency", "Standard", "Scheduled"]
     )
-    
     customer_type = st.selectbox(
         "Customer Type",
         ["Individual", "Business", "Fleet"]
     )
-    
     payment_method = st.selectbox(
         "Payment Method",
         ["Cash", "Credit Card", "Insurance",
          "Mobile Money", "Company Invoice"]
     )
-    
     follow_up = st.selectbox(
         "Follow-up Needed",
         ["Yes", "No"]
@@ -84,49 +65,33 @@ with col1:
 with col2:
     total_cost = st.number_input(
         "Total Cost (USD)",
-        min_value=0.0,
-        max_value=5000.0,
-        value=150.0,
-        step=10.0
+        min_value=0.0, max_value=5000.0,
+        value=150.0, step=10.0
     )
-    
     estimated_cost = st.number_input(
         "Estimated Cost (USD)",
-        min_value=0.0,
-        max_value=5000.0,
-        value=140.0,
-        step=10.0
+        min_value=0.0, max_value=5000.0,
+        value=140.0, step=10.0
     )
-    
     service_duration = st.number_input(
         "Service Duration (Hours)",
-        min_value=0.1,
-        max_value=24.0,
-        value=2.0,
-        step=0.5
+        min_value=0.1, max_value=24.0,
+        value=2.0, step=0.5
     )
-    
     mileage = st.number_input(
         "Mileage at Service (km)",
-        min_value=0,
-        max_value=500000,
-        value=50000,
-        step=1000
+        min_value=0, max_value=500000,
+        value=50000, step=1000
     )
-    
     tow_distance = st.number_input(
         "Tow Distance (Miles)",
-        min_value=0.0,
-        max_value=500.0,
-        value=0.0,
-        step=1.0
+        min_value=0.0, max_value=500.0,
+        value=0.0, step=1.0
     )
-    
     insurance_used = st.selectbox(
         "Insurance Claim Used",
         ["No", "Yes"]
     )
-    
     warranty_valid = st.selectbox(
         "Is Warranty Valid",
         ["Yes", "No"]
@@ -134,7 +99,6 @@ with col2:
 
 st.divider()
 
-# ─── Encode inputs ─────────────────────────────────
 def encode_inputs():
     vehicle_map = {
         "Car": 0, "Bus": 1, "Motorcycle": 2,
@@ -184,7 +148,7 @@ def encode_inputs():
     df = pd.DataFrame([input_data])
     df = df[feature_names]
     return df
-# ─── Predict button ────────────────────────────────
+
 if st.button(
     "🔍 Predict Mechanic Match",
     type="primary",
@@ -211,51 +175,31 @@ if st.button(
         )
 
     col3, col4 = st.columns(2)
-
     with col3:
         st.metric(
-
             "Probability — Good Match",
             f"{probability[1]*100:.1f}%"
         )
-
-
     with col4:
         st.metric(
             "Probability — Not Good Match",
             f"{probability[0]*100:.1f}%"
-
         )
 
-
     st.divider()
-
     st.markdown("### Input Summary")
-    st.dataframe(
-
-        input_df,
-
-        use_container_width=True
-    )
+    st.dataframe(input_df, use_container_width=True)
 
     st.markdown(
-
         "**Model:** Logistic Regression | "
-
         "**Best F1 Score:** 0.4256 | "
-        "**Dataset:** 50,000 automotive "
-
-        "service records"
-
+        "**Dataset:** 50,000 automotive service records"
     )
 
-# ─── Footer ────────────────────────────────────────
 st.divider()
-
 st.markdown(
     "**SW-ML-34** | Asiimire Patricia | "
     "Makerere University | "
     "Software Engineering FYP 2026 | "
-    "MOTOFIX — Smart Vehicle Breakdown "
-    "Response System"
+    "MOTOFIX — Smart Vehicle Breakdown Response System"
 )
